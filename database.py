@@ -270,6 +270,16 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     succeeded INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
@@ -298,6 +308,7 @@ CREATE INDEX IF NOT EXISTS idx_anomaly_reviews_site ON anomaly_reviews(site_id, 
 CREATE INDEX IF NOT EXISTS idx_user_sites_user ON user_site_assignments(user_id, site_id);
 CREATE INDEX IF NOT EXISTS idx_att_audit_site_time ON attendance_audit_logs(site_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_login_attempts_ident ON login_attempts(identifier, attempted_at);
+CREATE INDEX IF NOT EXISTS idx_pw_reset_user ON password_reset_tokens(user_id, used_at, expires_at);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_site_type ON audit_logs(site_id, record_type, action);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id, username);

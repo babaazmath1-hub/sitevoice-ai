@@ -16,14 +16,18 @@ from assistant_service import answer_contractor_question, clear_conversation_mem
 from audit_service import get_audit_dashboard_and_logs, record_audit_event, write_audit_log
 from auth_service import (
     AuthenticationError,
+    DuplicateEmailError,
     RateLimitError,
     authenticate_user,
     change_user_password,
+    create_password_reset_token,
     create_user,
     ensure_default_users,
     get_permitted_site_ids,
     get_user_by_id,
     list_users,
+    register_user,
+    reset_password_with_token,
     update_user,
 )
 from financial_service import get_financial_dashboard, get_site_cost_comparison, simulate_what_if_scenario
@@ -126,7 +130,16 @@ def create_app(db_path: Optional[str] = None, seed_demo: bool = True) -> Flask:
 
     @app.before_request
     def enforce_authentication():
-        public_paths = {"/login", "/api/auth/login", "/api/auth/logout", "/api/health"}
+        public_paths = {
+            "/login",
+            "/register",
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/forgot-password",
+            "/api/auth/reset-password",
+            "/api/auth/logout",
+            "/api/health",
+        }
         if request.path in public_paths or request.path.startswith("/static/"):
             return None
         uid = session.get("user_id")
@@ -164,12 +177,126 @@ def create_app(db_path: Optional[str] = None, seed_demo: bool = True) -> Flask:
         uid = session.get("user_id")
         if uid and get_user_by_id(int(uid), db_path=_db()):
             return redirect(url_for("index"))
-        return render_template("login.html")
+        tab = request.args.get("tab", "login")
+        return render_template("login.html", initial_tab="register" if tab == "register" else "login")
+
+    @app.get("/register")
+    def register_page():
+        uid = session.get("user_id")
+        if uid and get_user_by_id(int(uid), db_path=_db()):
+            return redirect(url_for("index"))
+        return render_template("login.html", initial_tab="register")
+
+    @app.post("/api/auth/register")
+    def api_auth_register():
+        payload = request.get_json(silent=True) or {}
+        try:
+            user = register_user(
+                full_name=str(payload.get("full_name", "")),
+                email=str(payload.get("email", "")),
+                password=str(payload.get("password", "")),
+                confirm_password=str(payload.get("confirm_password", "")),
+                db_path=_db(),
+            )
+        except DuplicateEmailError as dup:
+            return jsonify({"ok": False, "error": str(dup)}), 409
+        except ValueError as ve:
+            return jsonify({"ok": False, "error": str(ve)}), 400
+
+        record_audit_event(
+            actor=user,
+            action="CREATE",
+            record_type="user",
+            record_id=int(user["id"]),
+            site_id=None,
+            previous_values=None,
+            updated_values={"username": user["username"], "email": user["email"], "role": user["role"]},
+            summary=f"Registered user '{user['email']}' ({user['role']})",
+            source="register",
+            db_path=_db(),
+        )
+        return (
+            jsonify(
+                {
+                    "ok": True,
+                    "user": user,
+                    "redirect": "/login",
+                    "message": "Registration successful. Please sign in with your email and password.",
+                }
+            ),
+            201,
+        )
+
+    @app.post("/api/auth/forgot-password")
+    def api_auth_forgot_password():
+        payload = request.get_json(silent=True) or {}
+        ident = str(payload.get("email", "") or payload.get("username", "")).strip()
+        client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()
+        is_local = (os.environ.get("FLASK_ENV") != "production") and client_ip in ("127.0.0.1", "::1", "localhost", "")
+        try:
+            res = create_password_reset_token(ident, allow_local_demo=is_local, db_path=_db())
+        except PermissionError as pe:
+            return jsonify({"ok": False, "error": str(pe), "smtp_configured": False}), 403
+        except AuthenticationError as ae:
+            return jsonify({"ok": False, "error": str(ae)}), 404
+        except ValueError as ve:
+            return jsonify({"ok": False, "error": str(ve)}), 400
+
+        record_audit_event(
+            actor={"id": res["user_id"], "username": res["username"], "role": "SYSTEM"},
+            action="UPDATE",
+            record_type="user",
+            record_id=int(res["user_id"]),
+            site_id=None,
+            previous_values=None,
+            updated_values={"reset_token_requested": True},
+            summary=f"Local demo password reset token generated for '{res['email']}'",
+            source="forgot_password",
+            db_path=_db(),
+        )
+        return jsonify({"ok": True, **res})
+
+    @app.post("/api/auth/reset-password")
+    def api_auth_reset_password():
+        payload = request.get_json(silent=True) or {}
+        ident = str(payload.get("email", "") or payload.get("username", "")).strip()
+        try:
+            user = reset_password_with_token(
+                identifier_input=ident,
+                token=str(payload.get("token", "")),
+                new_password=str(payload.get("new_password", "")),
+                confirm_password=str(payload.get("confirm_password", "")),
+                db_path=_db(),
+            )
+        except AuthenticationError as ae:
+            return jsonify({"ok": False, "error": str(ae)}), 400
+        except ValueError as ve:
+            return jsonify({"ok": False, "error": str(ve)}), 400
+
+        record_audit_event(
+            actor=user,
+            action="UPDATE",
+            record_type="user",
+            record_id=int(user["id"]),
+            site_id=None,
+            previous_values={"password_reset": False},
+            updated_values={"email": user["email"], "password_reset": True},
+            summary=f"Password reset completed for '{user['email']}'",
+            source="reset_password",
+            db_path=_db(),
+        )
+        return jsonify(
+            {
+                "ok": True,
+                "redirect": "/login",
+                "message": "Password reset successful. Please sign in with your new password.",
+            }
+        )
 
     @app.post("/api/auth/login")
     def api_auth_login():
         payload = request.get_json(silent=True) or {}
-        ident = str(payload.get("username", "") or payload.get("email", "")).strip()
+        ident = str(payload.get("email") or payload.get("username") or "").strip()
         password = str(payload.get("password", ""))
         remember_me = bool(payload.get("remember_me", False))
         client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1").split(",")[0].strip()

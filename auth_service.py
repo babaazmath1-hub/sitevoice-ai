@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import get_db, utc_now_iso
+from database import get_db, get_default_site_id, utc_now_iso
 
 VALID_ROLES = ("ADMIN", "SUPERVISOR")
 MAX_FAILED_ATTEMPTS = 5
 RATE_LIMIT_WINDOW_MINUTES = 5
+RESET_TOKEN_EXPIRY_MINUTES = 15
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 
 
 class AuthenticationError(ValueError):
@@ -22,6 +26,10 @@ class AuthenticationError(ValueError):
 
 class RateLimitError(ValueError):
     """Raised when too many failed login attempts occur in the rate-limit window."""
+
+
+class DuplicateEmailError(ValueError):
+    """Raised when attempting to register with an email address that already exists."""
 
 
 def hash_password(password: str) -> str:
@@ -75,9 +83,13 @@ def _format_user(conn: Any, row: Any) -> dict[str, Any]:
 def ensure_default_users(db_path: Optional[str] = None) -> None:
     """
     Create initial ADMIN (and optional local demo SUPERVISOR) accounts when the users table is empty.
+    Can be skipped cleanly via SITEVOICE_SKIP_DEFAULT_USERS=true so the first registered user becomes ADMIN.
     Never uses hardcoded production credentials: in production (FLASK_ENV=production), reads
     SITEVOICE_ADMIN_PASSWORD or generates an ephemeral bootstrap password if SITEVOICE_SEED_DEMO != 'true'.
     """
+    if os.environ.get("SITEVOICE_SKIP_DEFAULT_USERS", "").lower() == "true":
+        return
+
     with get_db(db_path) as conn:
         user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         if user_count > 0:
@@ -322,3 +334,215 @@ def change_user_password(
         )
         row = conn.execute("SELECT * FROM users WHERE id = ?", (int(user_id),)).fetchone()
         return _format_user(conn, row)
+
+
+def register_user(
+    *,
+    full_name: str,
+    email: str,
+    password: str,
+    confirm_password: str,
+    db_path: Optional[str] = None,
+) -> dict[str, Any]:
+    """
+    Register a user with Full Name, Email, Password, and Confirm Password.
+    The FIRST user created in an empty users table automatically receives ADMIN role;
+    all subsequent public registrations receive SUPERVISOR role only (never ADMIN).
+    """
+    clean_name = (full_name or "").strip()
+    clean_email = (email or "").strip().lower()
+    if len(clean_name) < 2:
+        raise ValueError("Full name must be at least 2 characters long.")
+    if not clean_email or not _EMAIL_RE.match(clean_email):
+        raise ValueError("Please enter a valid email address.")
+    if not password or len(password) < 6:
+        raise ValueError("Password must be at least 6 characters long.")
+    if password != confirm_password:
+        raise ValueError("Password and Confirm Password do not match.")
+
+    pw_hash = hash_password(password)
+    now_iso = utc_now_iso()
+
+    local_part = re.sub(r"[^a-z0-9._-]", "", clean_email.split("@", 1)[0].lower())
+    if len(local_part) < 3:
+        local_part = f"user{local_part}"
+
+    with get_db(db_path) as conn:
+        dup_email = conn.execute(
+            "SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1",
+            (clean_email,),
+        ).fetchone()
+        if dup_email:
+            raise DuplicateEmailError("An account with this email address already exists.")
+
+        candidate_username = local_part
+        suffix = 1
+        while conn.execute("SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1", (candidate_username,)).fetchone():
+            suffix += 1
+            candidate_username = f"{local_part}{suffix}"
+
+        existing_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        role = "ADMIN" if existing_count == 0 else "SUPERVISOR"
+
+        cur = conn.execute(
+            """
+            INSERT INTO users (username, full_name, email, password_hash, role, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+            """,
+            (candidate_username, clean_name, clean_email, pw_hash, role, now_iso, now_iso),
+        )
+        uid = int(cur.lastrowid)
+
+        # Assign the default active construction site for newly registered users when sites exist
+        site_row = conn.execute(
+            "SELECT id FROM sites WHERE is_active = 1 ORDER BY id ASC LIMIT 1"
+        ).fetchone()
+        if site_row:
+            conn.execute(
+                "INSERT OR IGNORE INTO user_site_assignments (user_id, site_id, assigned_by_user_id, created_at) VALUES (?, ?, ?, ?)",
+                (uid, int(site_row["id"]), uid, now_iso),
+            )
+
+        # Clear any stale failed attempts on this email/username
+        for ident in (clean_email, candidate_username):
+            conn.execute("DELETE FROM login_attempts WHERE identifier LIKE ? AND succeeded = 0", (f"{ident}|%",))
+
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+        return _format_user(conn, row)
+
+
+def _hash_reset_token(token: str) -> str:
+    return hashlib.sha256((token or "").encode("utf-8")).hexdigest()
+
+
+def create_password_reset_token(
+    identifier_input: str,
+    *,
+    allow_local_demo: bool = True,
+    db_path: Optional[str] = None,
+) -> dict[str, Any]:
+    """
+    Generate a single-use, 15-minute password reset token when SMTP email is not configured.
+    Never pretends email delivery works: explicitly reports local demo reset mode vs SMTP absence.
+    """
+    if os.environ.get("SMTP_HOST", "").strip():
+        raise ValueError("Use the configured SMTP email recovery link flow.")
+    if not allow_local_demo:
+        raise PermissionError(
+            "Automated email delivery is not configured in this environment. Ask your Admin or run "
+            "'python manage_admin.py' on the server to reset credentials."
+        )
+
+    ident_clean = (identifier_input or "").strip().lower()
+    if not ident_clean:
+        raise ValueError("Please enter your registered email address or username.")
+
+    with get_db(db_path) as conn:
+        user_row = conn.execute(
+            """
+            SELECT * FROM users
+            WHERE LOWER(email) = ? OR LOWER(username) = ?
+            LIMIT 1
+            """,
+            (ident_clean, ident_clean),
+        ).fetchone()
+        if not user_row or not bool(user_row["is_active"]):
+            raise AuthenticationError(
+                "No active account found for that email/username. Use the Register tab to create a new account."
+            )
+
+        raw_token = f"RST-{secrets.token_urlsafe(9)}"
+        token_hash = _hash_reset_token(raw_token)
+        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+        expires_iso = (now_dt + timedelta(minutes=RESET_TOKEN_EXPIRY_MINUTES)).isoformat()
+        now_iso = now_dt.isoformat()
+
+        # Invalidate older unused tokens for this user
+        conn.execute(
+            "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at = ''",
+            (now_iso, int(user_row["id"])),
+        )
+        conn.execute(
+            """
+            INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, used_at, created_at)
+            VALUES (?, ?, ?, '', ?)
+            """,
+            (int(user_row["id"]), token_hash, expires_iso, now_iso),
+        )
+        return {
+            "user_id": int(user_row["id"]),
+            "username": user_row["username"],
+            "email": user_row["email"],
+            "smtp_configured": False,
+            "local_demo_mode": True,
+            "demo_reset_token": raw_token,
+            "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
+            "message": (
+                "Email delivery (SMTP) is not configured locally. Use this one-time local demo reset token "
+                f"(valid {RESET_TOKEN_EXPIRY_MINUTES} minutes) below to set a new password."
+            ),
+        }
+
+
+def reset_password_with_token(
+    *,
+    identifier_input: str,
+    token: str,
+    new_password: str,
+    confirm_password: str,
+    db_path: Optional[str] = None,
+) -> dict[str, Any]:
+    """Verify a one-time reset token, hash the new password, invalidate the token, and clear lockouts."""
+    ident_clean = (identifier_input or "").strip().lower()
+    clean_token = (token or "").strip()
+    if not ident_clean or not clean_token:
+        raise ValueError("Email/username and reset token are required.")
+    if not new_password or len(new_password) < 6:
+        raise ValueError("New password must be at least 6 characters long.")
+    if new_password != confirm_password:
+        raise ValueError("New password and confirmation do not match.")
+
+    token_hash = _hash_reset_token(clean_token)
+    now_iso = utc_now_iso()
+
+    with get_db(db_path) as conn:
+        user_row = conn.execute(
+            """
+            SELECT * FROM users
+            WHERE LOWER(email) = ? OR LOWER(username) = ?
+            LIMIT 1
+            """,
+            (ident_clean, ident_clean),
+        ).fetchone()
+        if not user_row or not bool(user_row["is_active"]):
+            raise AuthenticationError("Account not found or deactivated.")
+
+        tok_row = conn.execute(
+            """
+            SELECT * FROM password_reset_tokens
+            WHERE user_id = ? AND token_hash = ? AND used_at = ''
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (int(user_row["id"]), token_hash),
+        ).fetchone()
+        if not tok_row:
+            raise AuthenticationError("Invalid or already used password reset token.")
+        if str(tok_row["expires_at"]) < now_iso:
+            raise AuthenticationError("Password reset token has expired. Please generate a new token.")
+
+        pw_hash = hash_password(new_password)
+        conn.execute(
+            "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+            (pw_hash, now_iso, int(user_row["id"])),
+        )
+        conn.execute(
+            "UPDATE password_reset_tokens SET used_at = ? WHERE id = ?",
+            (now_iso, int(tok_row["id"])),
+        )
+        for ident in {ident_clean, user_row["username"].lower(), (user_row["email"] or "").lower()}:
+            if ident:
+                conn.execute("DELETE FROM login_attempts WHERE identifier LIKE ? AND succeeded = 0", (f"{ident}|%",))
+
+        updated = conn.execute("SELECT * FROM users WHERE id = ?", (int(user_row["id"]),)).fetchone()
+        return _format_user(conn, updated)

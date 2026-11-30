@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sign In — SITEVOICE AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="login-body">
+  <div class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">SITEVOICE <span class="brand-ai">AI</span></div>
+          <div class="brand-tagline">Speak. Record. Calculate. Pay.</div>
+        </div>
+      </div>
+
+      <h1 class="login-title">Site Operations Sign In</h1>
+      <p class="login-sub">Access attendance logs, voice commands, advances, and contractor payroll.</p>
+
+      <div id="loginErrorBox" class="login-error hidden" role="alert"></div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <label class="field-group">
+          <span>Username or Email</span>
+          <input
+            type="text"
+            id="loginUsername"
+            name="username"
+            class="input-lg"
+            placeholder="Enter username or email"
+            autocomplete="username"
+            required
+          />
+        </label>
+
+        <label class="field-group">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              class="input-lg"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" id="togglePasswordBtn" class="pw-toggle-btn" aria-label="Show password">
+              Show
+            </button>
+          </div>
+        </label>
+
+        <div class="login-options">
+          <label class="remember-label">
+            <input type="checkbox" id="rememberMeCheck" />
+            <span>Remember me (7 days)</span>
+          </label>
+          <span class="badge badge-blue">Secured Session</span>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg btn-full">
+          Sign In to Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const form = document.getElementById("loginForm");
+      const userEl = document.getElementById("loginUsername");
+      const pwEl = document.getElementById("loginPassword");
+      const remEl = document.getElementById("rememberMeCheck");
+      const toggleBtn = document.getElementById("togglePasswordBtn");
+      const errBox = document.getElementById("loginErrorBox");
+      const submitBtn = document.getElementById("loginSubmitBtn");
+
+      toggleBtn.addEventListener("click", () => {
+        const isPw = pwEl.type === "password";
+        pwEl.type = isPw ? "text" : "password";
+        toggleBtn.textContent = isPw ? "Hide" : "Show";
+        toggleBtn.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
+      });
+
+      function showError(msg) {
+        errBox.textContent = msg;
+        errBox.classList.remove("hidden");
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errBox.classList.add("hidden");
+        const username = userEl.value.trim();
+        const password = pwEl.value;
+        if (!username || !password) {
+          showError("Please enter both your username/email and password.");
+          return;
+        }
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Signing in...";
+        try {
+          const resp = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username,
+              password,
+              remember_me: Boolean(remEl.checked),
+            }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok) {
+            showError(data.error || "Sign in failed. Please check your credentials.");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Sign In to Dashboard";
+            return;
+          }
+          window.location.href = "/";
+        } catch (_err) {
+          showError("Unable to reach the server. Please verify the app is running.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Sign In to Dashboard";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

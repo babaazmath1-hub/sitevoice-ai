@@ -1,0 +1,19 @@
+services:
+  sitevoice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sitevoice-ai
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - FLASK_ENV=production
+      - SITEVOICE_DB_PATH=/app/data/sitevoice.db
+      - SITEVOICE_SEED_DEMO=${SITEVOICE_SEED_DEMO:-true}
+    volumes:
+      - sitevoice_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  sitevoice_data:

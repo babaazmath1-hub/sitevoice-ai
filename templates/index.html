@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SITEVOICE AI — Speak. Record. Calculate. Pay.</title>
+  <meta name="description" content="Voice-first multilingual construction attendance, cash advance tracking, and automatic weekly wage management system." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand-block">
+        <div class="brand-logo" aria-hidden="true">
+          <i data-lucide="mic"></i>
+        </div>
+        <div>
+          <div class="brand-name">SITEVOICE <span class="brand-ai">AI</span></div>
+          <div class="brand-tagline">Speak. Record. Calculate. Pay.</div>
+        </div>
+      </div>
+
+      <div class="site-pill" id="sidebarSiteBadge">
+        <i data-lucide="hard-hat"></i>
+        <span id="activeSiteName">Loading site...</span>
+      </div>
+
+      <nav class="nav-list" id="desktopNav">
+        <button class="nav-item active" data-section="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-section="voice">
+          <i data-lucide="mic"></i><span>Voice Attendance</span>
+        </button>
+        <button class="nav-item" data-section="workers">
+          <i data-lucide="users"></i><span>Workers</span>
+        </button>
+        <button class="nav-item" data-section="advances">
+          <i data-lucide="indian-rupee"></i><span>Advances</span>
+        </button>
+        <button class="nav-item" data-section="wages">
+          <i data-lucide="calculator"></i><span>Weekly Wages</span>
+        </button>
+        <button class="nav-item" data-section="finance">
+          <i data-lucide="wallet"></i><span>Financial Intelligence</span>
+        </button>
+        <button class="nav-item" data-section="insights">
+          <i data-lucide="shield-alert"></i><span>AI Insights</span>
+        </button>
+        <button class="nav-item" data-section="reports">
+          <i data-lucide="file-spreadsheet"></i><span>Reports</span>
+        </button>
+        <button class="nav-item" data-section="audit">
+          <i data-lucide="history"></i><span>Audit History</span>
+        </button>
+        <button class="nav-item" data-section="profile">
+          <i data-lucide="user-check"></i><span>Profile</span>
+        </button>
+        <button class="nav-item" data-section="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-primary btn-full btn-lg" id="sidebarStartLogBtn">
+          <i data-lucide="mic"></i>
+          <span>START SITE LOG</span>
+        </button>
+        <div class="voice-cap-mini" id="sidebarVoiceStatus">Checking voice engine...</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <!-- Top Mobile / Tablet Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <span class="mobile-brand-icon"><i data-lucide="mic"></i></span>
+            <div>
+              <div class="mobile-brand-title">SITEVOICE AI</div>
+              <div class="mobile-site-sub" id="mobileSiteName">Loading site...</div>
+            </div>
+          </div>
+          <h1 class="page-heading" id="pageHeading">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <select id="globalLangSelect" class="select-pill" aria-label="Speech recognition language">
+            <option value="en-IN">English (IN)</option>
+            <option value="ta-IN">தமிழ் / Tamil (ta-IN)</option>
+            <option value="hi-IN">हिन्दी / Hindi (hi-IN)</option>
+            <option value="kn-IN">ಕನ್ನಡ / Kannada (kn-IN)</option>
+            <option value="te-IN">తెలుగు / Telugu (te-IN)</option>
+          </select>
+          <button class="btn btn-outline btn-sm show-mobile-only" data-section="finance" title="Financial Intelligence" aria-label="Financial Intelligence">
+            <i data-lucide="wallet"></i>
+          </button>
+          <button class="btn btn-outline btn-sm show-mobile-only" data-section="insights" title="AI Insights" aria-label="AI Insights">
+            <i data-lucide="shield-alert"></i>
+          </button>
+          <button class="btn btn-outline btn-sm show-mobile-only" data-section="reports" title="Reports" aria-label="Reports">
+            <i data-lucide="file-spreadsheet"></i>
+          </button>
+          <button class="btn btn-outline btn-sm show-mobile-only" data-section="audit" title="Audit History" aria-label="Audit History">
+            <i data-lucide="history"></i>
+          </button>
+          <button class="btn btn-outline btn-sm show-mobile-only" data-section="settings" title="Settings" aria-label="Settings">
+            <i data-lucide="settings"></i>
+          </button>
+          <button class="btn btn-outline btn-sm" id="topbarUndoBtn" title="Cancel last entry">
+            <i data-lucide="undo-2"></i>
+            <span class="hide-sm">Cancel Last</span>
+          </button>
+          <button type="button" class="user-pill-btn" id="topbarUserBtn" data-section="profile" title="View User Profile">
+            <span id="topbarUsername">User</span>
+            <span class="badge badge-blue" id="topbarRoleBadge">—</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="topbarLogoutBtn" title="Sign Out">
+            <span>Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Toast / Alert Banner -->
+      <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+      <!-- SECTION 1: DASHBOARD -->
+      <main class="content-wrap">
+        <section id="section-dashboard" class="page-section active">
+          <!-- Hero + Prominent Voice Control Card -->
+          <div class="voice-hero-card">
+            <div class="voice-hero-copy">
+              <span class="hero-kicker">VOICE-FIRST SITE OPERATIONS</span>
+              <h2 class="hero-title">Your entire construction workforce. Managed by your voice.</h2>
+              <p class="hero-sub">Speak naturally in English, Tamil, Hindi, Kannada, or Telugu. Record attendance, track cash advances, and calculate weekly wages in seconds.</p>
+
+              <div class="quick-demo-chips">
+                <span class="chips-label">Try saying or tapping:</span>
+                <button class="chip-btn" data-command="Raju full day, Lakshmi half day">“Raju full day, Lakshmi half day”</button>
+                <button class="chip-btn" data-command="Raju 300 advance">“Raju 300 advance”</button>
+                <button class="chip-btn" data-command="Read Saturday total">“Read Saturday total”</button>
+                <button class="chip-btn" data-command="Raju poora din, Lakshmi aadha din">“Raju poora din, Lakshmi aadha din”</button>
+              </div>
+            </div>
+
+            <div class="voice-console-box">
+              <div class="mic-stage">
+                <button class="mic-fab" id="dashMicBtn" aria-label="Start Site Log">
+                  <span class="mic-pulse"></span>
+                  <i data-lucide="mic" class="mic-icon-lg"></i>
+                  <span class="mic-btn-label" id="dashMicLabel">START SITE LOG</span>
+                </button>
+                <div class="voice-state-pill" id="dashVoiceState">
+                  <span class="state-dot"></span>
+                  <span id="dashVoiceStateText">Ready for voice command</span>
+                </div>
+              </div>
+
+              <div class="transcript-panel">
+                <div class="transcript-row">
+                  <span class="transcript-tag">RECOGNIZED</span>
+                  <div class="transcript-text" id="dashRecognizedText">Press START SITE LOG or type a command below...</div>
+                  <div class="extracted-entities-row hidden" id="dashExtractedEntities"></div>
+                </div>
+                <div class="transcript-row response-row">
+                  <span class="transcript-tag success-tag">RESPONSE</span>
+                  <div class="transcript-text" id="dashResponseText">Waiting for command.</div>
+                </div>
+              </div>
+
+              <!-- Human-in-the-Loop Approval Box (Hidden unless triggered) -->
+              <div class="preview-confirm-box hidden" id="dashPreviewBox">
+                <div class="preview-title" id="dashPreviewTitle">Confirm Recognized Command Before Saving:</div>
+                <div class="preview-text" id="dashPreviewText"></div>
+                <div class="extracted-entities-row" id="dashPreviewEntities"></div>
+                <div class="muted-text" id="dashPreviewValidation">Validation Status: Pending confirmation</div>
+                <div class="preview-actions">
+                  <button type="button" class="btn btn-success btn-md" id="dashPreviewConfirmBtn">
+                    <i data-lucide="check"></i> Confirm &amp; Save
+                  </button>
+                  <button type="button" class="btn btn-outline btn-md" id="dashPreviewCancelBtn">Cancel</button>
+                </div>
+              </div>
+
+              <!-- Ambiguity Clarification Box (Hidden unless ambiguous) -->
+              <div class="clarification-box hidden" id="dashClarificationBox">
+                <div class="clarification-header">
+                  <i data-lucide="alert-triangle"></i>
+                  <span id="dashClarificationPrompt">Clarification needed</span>
+                </div>
+                <div class="clarification-options" id="dashClarificationOptions"></div>
+              </div>
+
+              <!-- Text-Command Fallback Bar -->
+              <form class="text-fallback-form" id="dashCommandForm">
+                <input
+                  type="text"
+                  id="dashCommandInput"
+                  class="input-lg"
+                  placeholder="Text fallback: e.g. Raju full day, Lakshmi half day or Raju 300 advance"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-primary btn-lg">
+                  <i data-lucide="send"></i>
+                  <span>Run</span>
+                </button>
+              </form>
+
+              <div class="voice-utility-row">
+                <button type="button" class="btn btn-outline btn-sm" id="dashUndoBtn">
+                  <i data-lucide="undo-2"></i> Cancel Last Entry
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="dashRepeatBtn">
+                  <i data-lucide="volume-2"></i> Repeat
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" id="dashSummaryBtn">
+                  <i data-lucide="clipboard-list"></i> Read Summary
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8 Database-Driven KPI Cards -->
+          <div class="kpi-grid" id="dashboardKpis">
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="users"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Total Workers</div>
+                <div class="kpi-value" id="kpiTotalWorkers">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="user-check"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Present Today</div>
+                <div class="kpi-value" id="kpiPresentToday">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="sun"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Full-Day Today</div>
+                <div class="kpi-value" id="kpiFullDay">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="clock-3"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Half-Day Today</div>
+                <div class="kpi-value" id="kpiHalfDay">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon red"><i data-lucide="user-x"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Absent Today</div>
+                <div class="kpi-value" id="kpiAbsentToday">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="banknote"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Today's Advances</div>
+                <div class="kpi-value" id="kpiTodayAdvances">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="wallet"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Est. Weekly Net Wages</div>
+                <div class="kpi-value" id="kpiWeeklyWages">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon slate"><i data-lucide="hourglass"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Pending Roll Call</div>
+                <div class="kpi-value" id="kpiPendingToday">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- End-of-Day Site Summary (Actuals vs Estimates) -->
+          <div class="card" id="dailySummaryCard" style="margin-bottom: 16px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">End-of-Day Site Summary</h3>
+                <p class="card-sub">Verified SQLite actuals for <span id="eodDateLabel">today</span> (estimates separated below)</p>
+              </div>
+              <div class="toolbar-controls">
+                <span class="badge badge-green">Actual DB Figures</span>
+                <button type="button" class="btn btn-outline btn-sm" id="eodReadSummaryBtn">
+                  <i data-lucide="volume-2"></i><span>Speak Daily Summary</span>
+                </button>
+              </div>
+            </div>
+            <div class="grid-3col" style="gap: 12px;">
+              <div class="stack-row">
+                <span>Daily Wage Liability (Actual)</span>
+                <strong id="eodDailyWageLiability">₹0</strong>
+              </div>
+              <div class="stack-row">
+                <span>Advances Issued Today (Actual)</span>
+                <strong id="eodAdvancesIssued">₹0</strong>
+              </div>
+              <div class="stack-row">
+                <span>Pending Weekly Payments (Actual)</span>
+                <strong id="eodPendingPayments">₹0</strong>
+              </div>
+            </div>
+            <div class="muted-text" id="eodEstimateNote" style="margin-top: 10px; font-size: 0.85rem;"></div>
+          </div>
+
+          <!-- Quick Action Strip -->
+          <div class="quick-actions-bar">
+            <button class="action-tile" data-goto="voice">
+              <i data-lucide="mic"></i><span>Mark Attendance</span>
+            </button>
+            <button class="action-tile" id="quickAddWorkerBtn">
+              <i data-lucide="user-plus"></i><span>Add Worker</span>
+            </button>
+            <button class="action-tile" id="quickAddAdvanceBtn">
+              <i data-lucide="indian-rupee"></i><span>Record Advance</span>
+            </button>
+            <button class="action-tile" id="quickReadPayoutBtn">
+              <i data-lucide="volume-2"></i><span>Read Saturday Total</span>
+            </button>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">7-Day Attendance Overview</h3>
+                  <p class="card-sub">Full-day, half-day, and absent logs from SQLite</p>
+                </div>
+                <span class="badge badge-blue">Live DB</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="attendanceChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Weekly Wage &amp; Advance Breakdown</h3>
+                  <p class="card-sub">Gross earnings vs advances vs net payable</p>
+                </div>
+                <button class="btn btn-outline btn-sm" data-goto="wages">Full Sheet</button>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="wagesChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Intelligent Workforce Insights & AI Contractor Assistant -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Workforce Analytics &amp; Alerts</h3>
+                  <p class="card-sub">Absenteeism, unusual advances &amp; integrity checks from SQLite</p>
+                </div>
+                <button class="btn btn-outline btn-sm" id="refreshInsightsBtn">Refresh</button>
+              </div>
+              <div id="insightsList" class="timeline-list">
+                <div class="muted-text">Analyzing workforce patterns...</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">AI Contractor Assistant</h3>
+                  <p class="card-sub">Conversational read-only assistant grounded in your SQLite database (with follow-up memory)</p>
+                </div>
+                <div class="table-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="assistantResetBtn" title="Clear conversation memory">New Chat</button>
+                  <span class="badge badge-blue">Read-Only DB</span>
+                </div>
+              </div>
+              <div class="quick-demo-chips">
+                <button type="button" class="chip-btn assistant-chip" data-question="Who is absent today?">Who is absent today?</button>
+                <button type="button" class="chip-btn assistant-chip" data-question="Show yesterday's attendance.">Yesterday's attendance</button>
+                <button type="button" class="chip-btn assistant-chip" data-question="Who is the highest-paid worker?">Highest-paid worker?</button>
+                <button type="button" class="chip-btn assistant-chip" data-question="Raju ku evlo advance kuduthirukkom?">Raju's advances (TA)</button>
+                <button type="button" class="chip-btn assistant-chip" data-question="Compare this week's wages with last week.">Compare weekly wages</button>
+                <button type="button" class="chip-btn assistant-chip" data-question="Which workers have frequent absences?">Frequent absences?</button>
+              </div>
+              <div class="assistant-chat-feed mt-1" id="assistantChatFeed" aria-live="polite">
+                <div class="chat-msg ai-msg">
+                  <div class="transcript-tag success-tag">AI CONTRACTOR ASSISTANT</div>
+                  <div class="transcript-text" id="assistantAnswerText">Ask any question about today's attendance, workers, advances, weekly wages, or workforce trends. Follow-ups like "What is his daily wage?" are supported.</div>
+                </div>
+              </div>
+              <form class="text-fallback-form mt-1" id="assistantForm">
+                <button type="button" class="btn btn-outline btn-lg" id="assistantMicBtn" title="Speak question to assistant" aria-label="Speak question">
+                  <i data-lucide="mic"></i>
+                </button>
+                <input
+                  type="text"
+                  id="assistantQuestionInput"
+                  class="input-lg"
+                  placeholder="Ask: e.g. Who is absent today? or What is his daily wage?"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-primary btn-lg">Ask</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Recent Voice Commands & Activity Timeline -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Recent Voice Commands</h3>
+                  <p class="card-sub">Spoken instructions logged on site</p>
+                </div>
+                <i data-lucide="audio-lines" class="muted-icon"></i>
+              </div>
+              <div id="recentVoiceList" class="timeline-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Recent Site Activity</h3>
+                  <p class="card-sub">All attendance, advance, and payout events</p>
+                </div>
+                <i data-lucide="activity" class="muted-icon"></i>
+              </div>
+              <div id="recentActivityList" class="timeline-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: VOICE ATTENDANCE -->
+        <section id="section-voice" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Voice-First Site Roll Call</h2>
+              <p class="section-sub">Speak batch commands like “Raju full day, Lakshmi half day, Ramesh mason full day”</p>
+            </div>
+            <div class="toolbar-controls">
+              <label class="inline-label">
+                <span>Date:</span>
+                <input type="date" id="attendanceDateInput" class="input-md" />
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="confirmBeforeSaveToggle" checked />
+                <span>Require approval before saving voice logs</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card voice-cockpit-card">
+            <div class="voice-cockpit-top">
+              <button class="mic-fab" id="voicePageMicBtn">
+                <span class="mic-pulse"></span>
+                <i data-lucide="mic" class="mic-icon-lg"></i>
+                <span class="mic-btn-label" id="voicePageMicLabel">START SITE LOG</span>
+              </button>
+
+              <div class="voice-cockpit-right">
+                <div class="voice-state-pill" id="voicePageState">
+                  <span class="state-dot"></span>
+                  <span id="voicePageStateText">Tap START SITE LOG to listen</span>
+                </div>
+                <div class="transcript-panel">
+                  <div class="transcript-row">
+                    <span class="transcript-tag">SPEECH</span>
+                    <div class="transcript-text" id="voicePageRecognized">Waiting for speech or text input...</div>
+                    <div class="extracted-entities-row hidden" id="voiceExtractedEntities"></div>
+                  </div>
+                  <div class="transcript-row response-row">
+                    <span class="transcript-tag success-tag">STATUS</span>
+                    <div class="transcript-text" id="voicePageResponse">Ready.</div>
+                  </div>
+                </div>
+
+                <!-- Human-in-the-Loop Approval Box -->
+                <div class="preview-confirm-box hidden" id="voicePreviewBox">
+                  <div class="preview-title" id="voicePreviewTitle">Confirm Recognized Command Before Saving:</div>
+                  <div class="preview-text" id="voicePreviewText"></div>
+                  <div class="extracted-entities-row" id="voicePreviewEntities"></div>
+                  <div class="muted-text" id="voicePreviewValidation">Validation Status: Pending confirmation</div>
+                  <div class="preview-actions">
+                    <button class="btn btn-success btn-md" id="voicePreviewConfirmBtn">
+                      <i data-lucide="check"></i> Confirm &amp; Save
+                    </button>
+                    <button class="btn btn-outline btn-md" id="voicePreviewCancelBtn">Cancel</button>
+                  </div>
+                </div>
+
+                <!-- Clarification Box -->
+                <div class="clarification-box hidden" id="voiceClarificationBox">
+                  <div class="clarification-header">
+                    <i data-lucide="alert-triangle"></i>
+                    <span id="voiceClarificationPrompt">Clarification needed</span>
+                  </div>
+                  <div class="clarification-options" id="voiceClarificationOptions"></div>
+                </div>
+
+                <form class="text-fallback-form" id="voicePageCommandForm">
+                  <input
+                    type="text"
+                    id="voicePageCommandInput"
+                    class="input-lg"
+                    placeholder="Type command fallback (English / Hindi / Tamil / Kannada / Telugu)..."
+                    autocomplete="off"
+                  />
+                  <button type="submit" class="btn btn-primary btn-lg">
+                    <i data-lucide="send"></i><span>Execute</span>
+                  </button>
+                </form>
+
+                <div class="voice-utility-row">
+                  <button type="button" class="btn btn-outline btn-sm" id="voiceUndoBtn">
+                    <i data-lucide="undo-2"></i> Cancel Last Entry
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" id="voiceRepeatBtn">
+                    <i data-lucide="volume-2"></i> Repeat Confirmation
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" id="voiceReadSummaryBtn">
+                    <i data-lucide="clipboard-list"></i> Read Attendance Summary
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Marked Attendance List -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Logged Attendance (<span id="attLoggedCount">0</span>)</h3>
+                  <p class="card-sub">Duplicate entries are blocked automatically</p>
+                </div>
+                <span class="badge badge-green" id="attDayTotalWages">₹0</span>
+              </div>
+              <div id="attendanceLoggedList" class="stack-list"></div>
+            </div>
+
+            <!-- Unmarked / One-Tap Roll Call -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Pending Roll Call (<span id="attPendingCount">0</span>)</h3>
+                  <p class="card-sub">One-tap fallback for noisy areas</p>
+                </div>
+              </div>
+              <div id="attendancePendingList" class="stack-list"></div>
+            </div>
+          </div>
+
+          <!-- Multilingual Command Reference -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Supported Multilingual Voice Commands</h3>
+            </div>
+            <div class="phrase-grid">
+              <div class="phrase-card">
+                <div class="phrase-lang">English / Indian Site</div>
+                <p>“Raju full day, Lakshmi half day”</p>
+                <p>“Ramesh mason full day, Kumar absent”</p>
+                <p>“Change Raju attendance to half day”</p>
+              </div>
+              <div class="phrase-card">
+                <div class="phrase-lang">Hindi-English (hi-IN)</div>
+                <p>“Raju poora din, Lakshmi aadha din”</p>
+                <p>“Kumar chutti, Suresh hazir”</p>
+                <p>“Raju teen sau advance”</p>
+              </div>
+              <div class="phrase-card">
+                <div class="phrase-lang">Tamil-English (ta-IN)</div>
+                <p>“Raju muzhu naal, Lakshmi arai naal”</p>
+                <p>“Kumar leave, Ramesh full day”</p>
+                <p>“Raju munnooru advance”</p>
+              </div>
+              <div class="phrase-card">
+                <div class="phrase-lang">Kannada-English (kn-IN)</div>
+                <p>“Raju poorthi dina, Lakshmi ardha dina”</p>
+                <p>“Kumar raje, Suresh full day”</p>
+                <p>“Raju mooru nooru advance”</p>
+              </div>
+              <div class="phrase-card">
+                <div class="phrase-lang">Telugu (te-IN)</div>
+                <p>“రాజు ఈరోజు వచ్చాడు” (Raju present)</p>
+                <p>“రాజు ఈరోజు రాలేదు” (Raju absent)</p>
+                <p>“రమేష్ ఈరోజు సగం రోజు పని చేశాడు” (Half-day)</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: WORKERS -->
+        <section id="section-workers" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Workforce Directory</h2>
+              <p class="section-sub">Manage daily wage rates, roles, spoken names, and worker history</p>
+            </div>
+            <div class="toolbar-controls">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="search" id="workerSearchInput" class="input-md" placeholder="Search name, role, or ID..." />
+              </div>
+              <button class="btn btn-primary btn-lg admin-only" id="addWorkerBtn">
+                <i data-lucide="user-plus"></i><span>Add Worker</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Worker</th>
+                    <th>Spoken Name</th>
+                    <th>Job Role</th>
+                    <th>Daily Wage</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="workersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: ADVANCES -->
+        <section id="section-advances" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Cash Advance Ledger</h2>
+              <p class="section-sub">Record advances by voice (“Raju 300 advance”) or manually</p>
+            </div>
+            <button class="btn btn-primary btn-lg" id="addAdvanceModalBtn">
+              <i data-lucide="plus-circle"></i><span>Record Advance</span>
+            </button>
+          </div>
+
+          <div class="grid-3col">
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="banknote"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Today's Advances</div>
+                <div class="kpi-value" id="advTodayTotal">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="receipt"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Total Logged Advances</div>
+                <div class="kpi-value" id="advGrandTotal">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="mic"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Voice Advance Shortcut</div>
+                <button class="btn btn-outline btn-sm mt-1" id="advVoiceTriggerBtn">
+                  Speak “Name + Amount + Advance”
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Total Advances by Worker</h3>
+              </div>
+              <div id="advancesPerWorkerList" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Advance Transaction History</h3>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Worker</th>
+                      <th>Amount</th>
+                      <th>Notes</th>
+                      <th class="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="advancesTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 5: WEEKLY WAGES & VOICE PAYOUT ASSISTANT -->
+        <section id="section-wages" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Weekly Wage Calculator &amp; Payouts</h2>
+              <p class="section-sub">Exact paise-safe calculation: (Full × Wage) + (Half × 0.5 × Wage) − Advances</p>
+            </div>
+            <div class="toolbar-controls">
+              <input type="date" id="wageStartDate" class="input-md" aria-label="Weekly wage start date" />
+              <span class="muted-text">to</span>
+              <input type="date" id="wageEndDate" class="input-md" aria-label="Weekly wage end date" />
+              <button class="btn btn-outline btn-md" id="wagePreset7Btn">Last 7 Days</button>
+              <button class="btn btn-primary btn-md" id="wageRefreshBtn">Calculate</button>
+            </div>
+          </div>
+
+          <!-- Voice Payout Assistant Card -->
+          <div class="card payout-voice-card">
+            <div class="payout-voice-left">
+              <div class="payout-badge"><i data-lucide="volume-2"></i> VOICE PAYOUT ASSISTANT</div>
+              <h3 class="card-title">Saturday Wage Rollout</h3>
+              <p class="card-sub" id="payoutSpeechText">Press “Read Saturday Total” to announce net payable wages aloud.</p>
+            </div>
+            <div class="payout-voice-actions">
+              <button class="btn btn-primary btn-lg" id="readAllPayoutBtn">
+                <i data-lucide="volume-2"></i><span>Read Saturday Total</span>
+              </button>
+              <button class="btn btn-outline btn-lg" id="readSiteTotalBtn">
+                <i data-lucide="calculator"></i><span>Read Site Total</span>
+              </button>
+              <button class="btn btn-outline btn-lg" id="repeatPayoutBtn">
+                <i data-lucide="repeat"></i><span>Repeat</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-3col">
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="coins"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Gross Weekly Earnings</div>
+                <div class="kpi-value" id="wageGrossTotal">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="minus-circle"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Total Advances Deducted</div>
+                <div class="kpi-value" id="wageAdvancesTotal">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="check-circle-2"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Total Contractor Net Payout</div>
+                <div class="kpi-value" id="wageNetTotal">₹0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Worker Weekly Wage Breakdown</h3>
+              <button class="btn btn-outline btn-sm" id="gotoPrintableReportBtn">
+                <i data-lucide="printer"></i> Printable Payout Sheet
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Worker</th>
+                    <th>Rate</th>
+                    <th>Working Days</th>
+                    <th>Full / Half</th>
+                    <th>Gross</th>
+                    <th>Advances</th>
+                    <th>Net Payable</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="wagesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: FINANCIAL INTELLIGENCE & DECISION SUPPORT -->
+        <section id="section-finance" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Financial Intelligence &amp; Cash Planning</h2>
+              <p class="section-sub">Real-time SQLite labour expenses, wage liabilities, site cost comparison &amp; what-if simulator</p>
+            </div>
+            <div class="toolbar-controls">
+              <input type="date" id="finStartDate" class="input-md" aria-label="Finance period start date" />
+              <span class="muted-text">to</span>
+              <input type="date" id="finEndDate" class="input-md" aria-label="Finance period end date" />
+              <button class="btn btn-primary btn-md" id="finRefreshBtn">Refresh</button>
+            </div>
+          </div>
+
+          <!-- 1. Financial Summary Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="coins"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Total Labour Cost</div>
+                <div class="kpi-value" id="finTotalLabourCost">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="banknote"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Total Advances Given</div>
+                <div class="kpi-value" id="finTotalAdvances">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="hourglass"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Outstanding Advances</div>
+                <div class="kpi-value" id="finOutstandingAdvances">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="wallet"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Net Wages Payable</div>
+                <div class="kpi-value" id="finTotalPayable">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="check-circle-2"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Paid Wages</div>
+                <div class="kpi-value" id="finPaidWages">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon red"><i data-lucide="alert-triangle"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Unpaid Wages</div>
+                <div class="kpi-value" id="finUnpaidWages">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="calculator"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">This Month Labour</div>
+                <div class="kpi-value" id="finMonthlyCost">₹0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon green"><i data-lucide="indian-rupee"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">This Week Net Liability</div>
+                <div class="kpi-value" id="finWeeklyNet">₹0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Weekly Wage Liability & Cash Planning -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Weekly Wage Liability</h3>
+                  <p class="card-sub" id="finLiabilityPeriod">Uses main wage calculation engine</p>
+                </div>
+                <span class="badge badge-blue">ACTUAL — DB</span>
+              </div>
+              <div class="stack-list">
+                <div class="stack-row"><span>Expected Weekly Gross Wages</span><strong id="finWeekGross">₹0</strong></div>
+                <div class="stack-row"><span>Total Advances Deducted</span><strong style="color:#FBBF24" id="finWeekAdv">-₹0</strong></div>
+                <div class="stack-row"><span>Net Amount Payable</span><strong style="color:#60A5FA" id="finWeekNet">₹0</strong></div>
+                <div class="stack-row"><span>Already Paid (This Week)</span><strong style="color:#4ADE80" id="finWeekPaid">₹0</strong></div>
+                <div class="stack-row"><span>Still Unpaid (This Week)</span><strong style="color:#F87171" id="finWeekUnpaid">₹0</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Cash Planning</h3>
+                  <p class="card-sub">Clear separation between actual obligations &amp; estimates</p>
+                </div>
+              </div>
+              <div class="stack-list">
+                <div class="stack-row">
+                  <span>Upcoming Wage Obligation <span class="badge badge-green">ACTUAL</span></span>
+                  <strong id="finCashUpcoming">₹0</strong>
+                </div>
+                <div class="stack-row">
+                  <span>All Unpaid Wages <span class="badge badge-green">ACTUAL</span></span>
+                  <strong id="finCashTotalUnpaid">₹0</strong>
+                </div>
+                <div class="stack-row">
+                  <span>Outstanding Advances <span class="badge badge-green">ACTUAL</span></span>
+                  <strong id="finCashOutAdv">₹0</strong>
+                </div>
+                <div class="stack-row">
+                  <span>Next Payout Period <span class="badge badge-orange">ESTIMATE</span></span>
+                  <strong style="color:#FBBF24" id="finCashEstNext">₹0</strong>
+                </div>
+              </div>
+              <p class="muted-text mt-1" id="finEstimateBasis">Loading estimate basis...</p>
+            </div>
+          </div>
+
+          <!-- 3. Historical Weekly & Monthly Charts + Site Cost Analysis -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Historical Weekly &amp; Monthly Expenses</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="finHistoryChart"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Site-Wise Cost Comparison</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="finSiteChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Site-Wise Labour Expenses</h3>
+                <p class="card-sub">Weekly, monthly, and all-time SQLite expenditure across all sites</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Site</th>
+                    <th>Workers</th>
+                    <th>Weekly Gross</th>
+                    <th>Monthly Gross</th>
+                    <th>Total Labour Cost</th>
+                    <th>Paid</th>
+                    <th>Unpaid</th>
+                  </tr>
+                </thead>
+                <tbody id="finSitesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 4. What-If Cost Simulator + 5. Voice Financial Assistant -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">What-If Cost Simulator</h3>
+                  <p class="card-sub">Test workforce scenarios without saving transactions</p>
+                </div>
+                <span class="badge badge-orange">Simulation Only</span>
+              </div>
+              <form id="whatIfForm" class="settings-form">
+                <div class="grid-2col-tight">
+                  <label class="field-group">
+                    <span>Add / Remove Workers</span>
+                    <input type="number" id="simAddWorkers" class="input-md" value="5" min="-100" max="500" />
+                  </label>
+                  <label class="field-group">
+                    <span>New Worker Daily Rate (₹)</span>
+                    <input type="number" id="simNewRate" class="input-md" placeholder="Site avg if blank" min="1" />
+                  </label>
+                </div>
+                <div class="grid-2col-tight">
+                  <label class="field-group">
+                    <span>Daily Wage Change (%)</span>
+                    <input type="number" id="simWagePct" class="input-md" value="0" step="1" min="-90" max="500" />
+                  </label>
+                  <label class="field-group">
+                    <span>Daily Wage Change (+₹/day)</span>
+                    <input type="number" id="simWageDelta" class="input-md" value="0" step="10" />
+                  </label>
+                </div>
+                <div class="grid-2col-tight">
+                  <label class="field-group">
+                    <span>Working Days</span>
+                    <input type="number" id="simDays" class="input-md" value="6" step="0.5" min="0" max="31" />
+                  </label>
+                  <label class="field-group">
+                    <span>Attendance Rate (%)</span>
+                    <input type="number" id="simAttPct" class="input-md" value="100" step="5" min="0" max="100" />
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">Run Simulation</button>
+              </form>
+              <div class="stack-list mt-4" id="simResultBox">
+                <div class="stack-row"><span>Baseline Period Cost (<span id="simBaseWorkers">0</span> workers)</span><strong id="simBaseCost">₹0</strong></div>
+                <div class="stack-row"><span>Simulated Cost (<span id="simNewWorkers">0</span> workers)</span><strong style="color:#60A5FA" id="simNewCost">₹0</strong></div>
+                <div class="stack-row"><span>Estimated Cost Impact</span><strong style="color:#FBBF24" id="simDeltaCost">₹0</strong></div>
+                <div class="stack-row"><span>4-Week Projected Cost</span><strong id="simMonthProj">₹0</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Voice Financial Assistant</h3>
+                  <p class="card-sub">Ask financial questions grounded directly in SQLite</p>
+                </div>
+                <span class="badge badge-blue">Voice + Text</span>
+              </div>
+              <div class="quick-demo-chips">
+                <button type="button" class="chip-btn fin-q-chip" data-question="How much money do I need for this week's wages?">This week's wages needed?</button>
+                <button type="button" class="chip-btn fin-q-chip" data-question="How much advance did I give Raju?">Advance given to Raju?</button>
+                <button type="button" class="chip-btn fin-q-chip" data-question="Show my monthly labour expenses.">Monthly labour expenses</button>
+                <button type="button" class="chip-btn fin-q-chip" data-question="Which site costs me more?">Which site costs more?</button>
+                <button type="button" class="chip-btn fin-q-chip" data-question="How much money is still unpaid?">How much is unpaid?</button>
+              </div>
+              <form class="text-fallback-form mt-1" id="finAssistantForm">
+                <button type="button" class="btn btn-outline btn-lg" id="finMicBtn" title="Speak financial question" aria-label="Speak financial question">
+                  <i data-lucide="mic"></i>
+                </button>
+                <input type="text" id="finQuestionInput" class="input-lg" placeholder="Ask about wages, advances, monthly cost, or sites..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-lg">Ask</button>
+              </form>
+              <div class="assistant-answer-box mt-1">
+                <div class="transcript-tag success-tag">FINANCIAL ANSWER</div>
+                <div class="transcript-text" id="finAnswerText">Tap a financial question above or ask using your voice.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: AI INSIGHTS & ANOMALY DETECTION -->
+        <section id="section-insights" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">AI Insights &amp; Anomaly Detection</h2>
+              <p class="section-sub">Explainable statistical, rule-based, and Isolation Forest indicators requiring human review</p>
+            </div>
+            <div class="toolbar-controls">
+              <select id="anomalyStatusFilter" class="select-pill" aria-label="Filter alerts by review status">
+                <option value="all">All Statuses</option>
+                <option value="open">Open Only</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="dismissed">Dismissed</option>
+              </select>
+              <select id="anomalyCategoryFilter" class="select-pill" aria-label="Filter alerts by category">
+                <option value="all">All Categories</option>
+                <option value="attendance">Attendance</option>
+                <option value="advance">Advances</option>
+                <option value="wage">Wages</option>
+                <option value="ml_pattern">ML Outliers</option>
+              </select>
+              <button class="btn btn-primary btn-md" id="refreshAnomaliesBtn">Run Scan</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon red"><i data-lucide="shield-alert"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Critical Alerts</div>
+                <div class="kpi-value" id="anomCriticalCount">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon orange"><i data-lucide="alert-triangle"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">High Severity</div>
+                <div class="kpi-value" id="anomHighCount">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon blue"><i data-lucide="info"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Medium Severity</div>
+                <div class="kpi-value" id="anomMediumCount">0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon slate"><i data-lucide="check-circle-2"></i></div>
+              <div class="kpi-meta">
+                <div class="kpi-label">Informational</div>
+                <div class="kpi-value" id="anomInfoCount">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="mlStatusCard">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Detection Engine &amp; Baseline Transparency</h3>
+                <p class="card-sub" id="mlStatusNote">Evaluating SQLite historical baselines...</p>
+              </div>
+              <span class="badge badge-blue" id="mlStatusBadge">Checking...</span>
+            </div>
+            <div id="baselineNotesBox" class="extracted-entities-row"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Explainable Anomaly Alerts &amp; Human Review</h3>
+                <p class="card-sub">Anomalies indicate patterns to verify with your site maistry — never proof of misconduct. Records are never auto-modified.</p>
+              </div>
+            </div>
+            <div id="aiAlertsContainer" class="stack-list">
+              <div class="muted-text">Loading anomaly scan...</div>
+            </div>
+          </div>
+
+          <!-- Module 8: Visual Analytics -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">14-Day Attendance Trend</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="aiAttTrendChart"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Worker Attendance Comparison</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="aiWorkerCompChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-3col">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Advance Transaction Trend (14d)</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="aiAdvanceTrendChart"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Weekly Wage Distribution</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="aiWageDistChart"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Anomaly Breakdown</h3>
+              </div>
+              <div class="chart-wrap"><canvas id="aiAnomalyHistChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 6: REPORTS -->
+        <section id="section-reports" class="page-section">
+          <div class="section-toolbar no-print">
+            <div>
+              <h2 class="section-title">Contractor Payout Reports</h2>
+              <p class="section-sub">Print-ready weekly muster &amp; payout sheet or export CSV / Excel (.xlsx)</p>
+            </div>
+            <div class="toolbar-controls" style="flex-wrap: wrap; gap: 8px;">
+              <select id="reportExportFormat" class="input-md" aria-label="Export file format">
+                <option value="csv">CSV (.csv)</option>
+                <option value="xlsx">Excel (.xlsx)</option>
+              </select>
+              <input type="month" id="reportMonthFilter" class="input-md" aria-label="Monthly attendance filter" title="Month for monthly attendance export" />
+              <select id="reportWorkerSelect" class="input-md" aria-label="Select worker for individual history export">
+                <option value="">Select Worker (History)</option>
+              </select>
+              <button class="btn btn-outline btn-md" id="exportDailyAttCsvBtn">
+                <i data-lucide="download"></i><span>Daily Attendance</span>
+              </button>
+              <button class="btn btn-outline btn-md" id="exportWeeklyAttBtn">
+                <i data-lucide="download"></i><span>Weekly Attendance</span>
+              </button>
+              <button class="btn btn-outline btn-md" id="exportMonthlyAttBtn">
+                <i data-lucide="download"></i><span>Monthly Attendance</span>
+              </button>
+              <button class="btn btn-outline btn-md" id="exportCsvBtn">
+                <i data-lucide="download"></i><span>Weekly Wages</span>
+              </button>
+              <button class="btn btn-outline btn-md" id="exportAdvancesCsvBtn">
+                <i data-lucide="download"></i><span>Worker Advances</span>
+              </button>
+              <button class="btn btn-outline btn-md" id="exportSitesCsvBtn">
+                <i data-lucide="download"></i><span>Site Expenses</span>
+              </button>
+              <button class="btn btn-outline btn-md" id="exportWorkerHistoryBtn">
+                <i data-lucide="download"></i><span>Worker History</span>
+              </button>
+              <button class="btn btn-primary btn-md" id="printReportBtn">
+                <i data-lucide="printer"></i><span>Print Report</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card printable-report" id="printableReportCard">
+            <div class="report-header">
+              <div>
+                <h2 class="report-brand">SITEVOICE AI — Weekly Contractor Payout Sheet</h2>
+                <p class="report-meta" id="reportMetaInfo">Site: Loading...</p>
+              </div>
+              <div class="report-total-box">
+                <span>Total Net Payout</span>
+                <strong id="reportNetTotal">₹0</strong>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Worker Name</th>
+                    <th>Role</th>
+                    <th>Rate</th>
+                    <th>Full</th>
+                    <th>Half</th>
+                    <th>Gross</th>
+                    <th>Advances</th>
+                    <th>Net Payable</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="reportTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: AUDIT HISTORY -->
+        <section id="section-audit" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Audit History</h2>
+              <p class="section-sub">Immutable SQLite trail of attendance, advances, wages, workers, sites, and user actions</p>
+            </div>
+            <div class="toolbar-controls">
+              <button class="btn btn-primary btn-md" id="refreshAuditBtn">Refresh</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-6" style="margin-bottom: 16px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Actions</div>
+              <div class="kpi-value" id="auditTotalActions">0</div>
+              <div class="kpi-meta">Recorded audit events</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Attendance Created</div>
+              <div class="kpi-value" id="auditAttCreated">0</div>
+              <div class="kpi-meta">New entries logged</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Attendance Edited</div>
+              <div class="kpi-value" id="auditAttEdited">0</div>
+              <div class="kpi-meta">Entries modified</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Attendance Deleted</div>
+              <div class="kpi-value" id="auditAttDeleted">0</div>
+              <div class="kpi-meta">Entries removed</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Advances Modified</div>
+              <div class="kpi-value" id="auditAdvModified">0</div>
+              <div class="kpi-meta">Create, edit &amp; delete</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Wage &amp; Payout Changes</div>
+              <div class="kpi-value" id="auditWageChanges">0</div>
+              <div class="kpi-meta">Calculations &amp; payouts</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="toolbar-controls" style="flex-wrap: wrap; gap: 10px;">
+              <input type="text" id="auditSearchInput" class="input-md" placeholder="Search user, action, site, record..." aria-label="Search audit logs" style="min-width: 210px; flex: 1;" />
+              <input type="date" id="auditStartDateFilter" class="input-md" aria-label="Audit start date" title="Start date" />
+              <input type="date" id="auditEndDateFilter" class="input-md" aria-label="Audit end date" title="End date" />
+              <select id="auditUserFilter" class="input-md" aria-label="Filter audit by user">
+                <option value="">All Users</option>
+              </select>
+              <select id="auditActionFilter" class="input-md" aria-label="Filter audit by action">
+                <option value="">All Actions</option>
+                <option value="CREATE">Created</option>
+                <option value="UPDATE">Edited</option>
+                <option value="DELETE">Deleted</option>
+                <option value="CALCULATE">Wage Calculated</option>
+                <option value="DEACTIVATE">Deactivated</option>
+                <option value="ACTIVATE">Activated</option>
+                <option value="ASSIGN">Assigned</option>
+                <option value="LOGIN">Login</option>
+                <option value="LOGOUT">Logout</option>
+              </select>
+              <select id="auditRecordTypeFilter" class="input-md" aria-label="Filter audit by record type">
+                <option value="">All Record Types</option>
+                <option value="attendance">Attendance</option>
+                <option value="advance">Advance</option>
+                <option value="wage">Wage</option>
+                <option value="payout">Payout</option>
+                <option value="worker">Worker</option>
+                <option value="site">Site</option>
+                <option value="user">User</option>
+                <option value="auth">Authentication</option>
+              </select>
+              <select id="auditSiteFilter" class="input-md" aria-label="Filter audit by site">
+                <option value="">All Sites</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Time</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                    <th>Record Type</th>
+                    <th>Site</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: USER PROFILE -->
+        <section id="section-profile" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">User Profile</h2>
+              <p class="section-sub">Account details, assigned site permissions, and session controls</p>
+            </div>
+            <button type="button" class="btn btn-danger btn-lg" id="profileLogoutBtn">
+              <span>Sign Out</span>
+            </button>
+          </div>
+
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Logged-In Account</h3>
+                <span class="badge badge-blue" id="profileRoleBadge">—</span>
+              </div>
+              <div class="stack-list">
+                <div class="stack-row"><span>Username</span><strong id="profileUsername">—</strong></div>
+                <div class="stack-row"><span>Full Name</span><strong id="profileFullName">—</strong></div>
+                <div class="stack-row"><span>Email</span><strong id="profileEmail">—</strong></div>
+                <div class="stack-row"><span>Role</span><strong id="profileRoleText">—</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Assigned Construction Sites</h3>
+              </div>
+              <div id="profileSitesList" class="stack-list"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 16px; max-width: 520px;">
+            <div class="card-header">
+              <h3 class="card-title">Change Password</h3>
+            </div>
+            <form id="changePasswordForm" class="settings-form">
+              <label class="field-group">
+                <span>Current Password</span>
+                <input type="password" id="currentPasswordInput" class="input-lg" autocomplete="current-password" required />
+              </label>
+              <label class="field-group">
+                <span>New Password (min 6 characters)</span>
+                <input type="password" id="newPasswordInput" class="input-lg" autocomplete="new-password" minlength="6" required />
+              </label>
+              <button type="submit" class="btn btn-primary btn-lg">Update Password</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- SECTION 7: SETTINGS -->
+        <section id="section-settings" class="page-section">
+          <div class="section-toolbar">
+            <div>
+              <h2 class="section-title">Site &amp; Voice Settings</h2>
+              <p class="section-sub">Configure language, spoken feedback, construction sites, users, and demo reset</p>
+            </div>
+          </div>
+
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Voice &amp; Audio Preferences</h3>
+              </div>
+              <div class="settings-form">
+                <label class="field-group">
+                  <span>Primary Voice Language</span>
+                  <select id="settingsLangSelect" class="input-lg">
+                    <option value="en-IN">English (India) — en-IN</option>
+                    <option value="ta-IN">Tamil (India) — ta-IN</option>
+                    <option value="hi-IN">Hindi (India) — hi-IN</option>
+                    <option value="kn-IN">Kannada (India) — kn-IN</option>
+                    <option value="te-IN">Telugu (India) — te-IN</option>
+                  </select>
+                </label>
+
+                <label class="toggle-row">
+                  <div>
+                    <strong>Spoken Confirmations (Text-to-Speech)</strong>
+                    <div class="muted-text">Read short confirmations and payouts aloud</div>
+                  </div>
+                  <input type="checkbox" id="ttsEnabledToggle" checked />
+                </label>
+
+                <div class="voice-diagnostics" id="voiceDiagnosticsBox">
+                  Checking browser Web Speech API capabilities...
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Construction Sites</h3>
+              </div>
+              <div class="settings-form">
+                <label class="field-group">
+                  <span>Active Site</span>
+                  <select id="siteSelect" class="input-lg"></select>
+                </label>
+
+                <form id="createSiteForm" class="inline-site-form admin-only">
+                  <input type="text" id="newSiteName" class="input-md" placeholder="New site name (e.g. Green Park Block B)" required />
+                  <input type="text" id="newSiteLocation" class="input-md" placeholder="Location (optional)" />
+                  <button type="submit" class="btn btn-outline btn-md">Add Site</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Site Management & Supervisor Assignment -->
+          <div class="card mt-4 admin-only">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Site Management &amp; Supervisor Assignments</h3>
+                <p class="card-sub">Search/filter sites, edit details, toggle active status, view site stats, and assign supervisors</p>
+              </div>
+              <div class="toolbar-controls">
+                <input type="text" id="siteSearchInput" class="input-md" placeholder="Search site or location..." aria-label="Search construction sites" />
+                <select id="siteStatusFilter" class="input-md" aria-label="Filter sites by status">
+                  <option value="">All Statuses</option>
+                  <option value="active">Active Only</option>
+                  <option value="inactive">Inactive Only</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Site Name</th>
+                    <th>Location</th>
+                    <th>Site Stats</th>
+                    <th>Status</th>
+                    <th>Assigned Supervisors</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sitesMgmtTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Admin User Management -->
+          <div class="card mt-4 admin-only">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">User &amp; Role Management</h3>
+                <p class="card-sub">Create Admin or Supervisor accounts and control site access</p>
+              </div>
+            </div>
+            <form id="createUserForm" class="settings-form mb-3">
+              <div class="grid-3col">
+                <input type="text" id="newUserUsername" class="input-md" placeholder="Username (min 3 chars)" required />
+                <input type="text" id="newUserFullName" class="input-md" placeholder="Full Name" required />
+                <input type="email" id="newUserEmail" class="input-md" placeholder="Email (optional)" />
+              </div>
+              <div class="grid-3col">
+                <input type="password" id="newUserPassword" class="input-md" placeholder="Password (min 6 chars)" required />
+                <select id="newUserRole" class="input-md">
+                  <option value="SUPERVISOR">SUPERVISOR</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+                <select id="newUserSiteSelect" class="input-md"></select>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary btn-md">Create User Account</button>
+              </div>
+            </form>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Assigned Sites</th>
+                    <th>Status</th>
+                    <th class="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="usersMgmtTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card danger-card mt-4 admin-only">
+            <div class="danger-row">
+              <div>
+                <h3 class="card-title">Demo Environment Reset</h3>
+                <p class="card-sub">Restore the 5 initial workers, 4 days of sample weekly attendance, and sample advances for a clean presentation.</p>
+              </div>
+              <button class="btn btn-danger btn-lg" id="resetDemoBtn">
+                <i data-lucide="rotate-ccw"></i><span>Reset Demo Data</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" id="mobileNav" aria-label="Mobile navigation">
+      <button class="mnav-item active" data-section="dashboard">
+        <i data-lucide="layout-dashboard"></i><span>Home</span>
+      </button>
+      <button class="mnav-item" data-section="workers">
+        <i data-lucide="users"></i><span>Workers</span>
+      </button>
+      <button class="mnav-item mnav-voice" data-section="voice" id="mobileVoiceNavBtn">
+        <i data-lucide="mic"></i><span>Site Log</span>
+      </button>
+      <button class="mnav-item" data-section="advances">
+        <i data-lucide="indian-rupee"></i><span>Advances</span>
+      </button>
+      <button class="mnav-item" data-section="wages">
+        <i data-lucide="calculator"></i><span>Wages</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Worker Add / Edit Modal -->
+  <div class="modal-backdrop hidden" id="workerModal" role="dialog" aria-modal="true" aria-labelledby="workerModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="workerModalTitle">Add Worker</h3>
+        <button class="icon-btn" data-close-modal="workerModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="workerForm" class="modal-form">
+        <input type="hidden" id="workerEditId" />
+        <label class="field-group">
+          <span>Full Name *</span>
+          <input type="text" id="workerFullName" class="input-lg" placeholder="e.g. Raju" required />
+        </label>
+        <label class="field-group">
+          <span>Preferred Spoken Name</span>
+          <input type="text" id="workerSpokenName" class="input-lg" placeholder="Same as full name if blank" />
+        </label>
+        <div class="grid-2col-tight">
+          <label class="field-group">
+            <span>Job Role *</span>
+            <input type="text" id="workerRole" class="input-lg" list="roleSuggestions" placeholder="Helper, Mason..." required />
+            <datalist id="roleSuggestions">
+              <option value="Helper"></option>
+              <option value="Mason"></option>
+              <option value="Painter"></option>
+              <option value="Electrician"></option>
+              <option value="Plumber"></option>
+              <option value="Carpenter"></option>
+              <option value="Bar Bender"></option>
+            </datalist>
+          </label>
+          <label class="field-group">
+            <span>Daily Wage (₹) *</span>
+            <input type="number" id="workerWage" class="input-lg" min="1" step="1" placeholder="700" required />
+          </label>
+        </div>
+        <div class="grid-2col-tight">
+          <label class="field-group">
+            <span>Phone Number (Optional)</span>
+            <input type="tel" id="workerPhone" class="input-lg" placeholder="9845011201" />
+          </label>
+          <label class="field-group">
+            <span>Status</span>
+            <select id="workerActive" class="input-lg">
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </label>
+        </div>
+        <label class="field-group">
+          <span>Construction Site *</span>
+          <select id="workerSiteId" class="input-lg"></select>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline btn-lg" data-close-modal="workerModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-lg">Save Worker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Worker Profile History Modal -->
+  <div class="modal-backdrop hidden" id="workerProfileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="profileModalTitle">Worker Profile</h3>
+        <button class="icon-btn" data-close-modal="workerProfileModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="workerProfileContent" class="modal-body-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Advance Add / Edit Modal -->
+  <div class="modal-backdrop hidden" id="advanceModal" role="dialog" aria-modal="true" aria-labelledby="advanceModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="advanceModalTitle">Record Cash Advance</h3>
+        <button class="icon-btn" data-close-modal="advanceModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="advanceForm" class="modal-form">
+        <input type="hidden" id="advanceEditId" />
+        <label class="field-group">
+          <span>Worker *</span>
+          <select id="advanceWorkerId" class="input-lg" required></select>
+        </label>
+        <div class="grid-2col-tight">
+          <label class="field-group">
+            <span>Amount (₹) *</span>
+            <input type="number" id="advanceAmount" class="input-lg" min="1" step="1" placeholder="300" required />
+          </label>
+          <label class="field-group">
+            <span>Date *</span>
+            <input type="date" id="advanceDate" class="input-lg" required />
+          </label>
+        </div>
+        <label class="field-group">
+          <span>Notes</span>
+          <input type="text" id="advanceNotes" class="input-lg" placeholder="e.g. Evening cash advance" />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline btn-lg" data-close-modal="advanceModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-lg">Save Advance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Wage Breakdown Modal -->
+  <div class="modal-backdrop hidden" id="wageBreakdownModal" role="dialog" aria-modal="true" aria-labelledby="wageBreakdownTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="wageBreakdownTitle">Worker Wage Breakdown</h3>
+        <button class="icon-btn" data-close-modal="wageBreakdownModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="wageBreakdownContent" class="modal-body-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <button class="icon-btn" data-close-modal="confirmModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <p id="confirmModalMessage" class="confirm-msg"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-lg" data-close-modal="confirmModal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-lg" id="confirmModalProceedBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Source Record Inspection Modal -->
+  <div class="modal-backdrop hidden" id="sourceRecordModal" role="dialog" aria-modal="true" aria-labelledby="sourceRecordTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="sourceRecordTitle">Original Database Record</h3>
+        <button class="icon-btn" data-close-modal="sourceRecordModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="sourceRecordBody" class="modal-body-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Audit Details Inspection Modal -->
+  <div class="modal-backdrop hidden" id="auditDetailsModal" role="dialog" aria-modal="true" aria-labelledby="auditDetailsTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="auditDetailsTitle">Audit Record Details</h3>
+        <button class="icon-btn" data-close-modal="auditDetailsModal" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="auditDetailsBody" class="modal-body-scroll"></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

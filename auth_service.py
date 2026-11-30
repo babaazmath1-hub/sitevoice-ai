@@ -91,6 +91,7 @@ def ensure_default_users(db_path: Optional[str] = None) -> None:
         return
 
     with get_db(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
         user_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         if user_count > 0:
             return
@@ -104,14 +105,17 @@ def ensure_default_users(db_path: Optional[str] = None) -> None:
         if not admin_password:
             admin_password = "Admin@1234" if seed_demo_auth else secrets.token_urlsafe(16)
 
-        cur = conn.execute(
+        conn.execute(
             """
-            INSERT INTO users (username, full_name, email, password_hash, role, is_active, created_at, updated_at)
+            INSERT OR IGNORE INTO users (username, full_name, email, password_hash, role, is_active, created_at, updated_at)
             VALUES (?, ?, ?, ?, 'ADMIN', 1, ?, ?)
             """,
             (admin_username, "Site Contractor Admin", f"{admin_username}@sitevoice.local", hash_password(admin_password), now_iso, now_iso),
         )
-        admin_id = int(cur.lastrowid)
+        admin_row = conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1", (admin_username,)).fetchone()
+        if not admin_row:
+            return
+        admin_id = int(admin_row["id"])
 
         first_site = conn.execute("SELECT id FROM sites ORDER BY id ASC LIMIT 1").fetchone()
         if first_site:
@@ -123,18 +127,18 @@ def ensure_default_users(db_path: Optional[str] = None) -> None:
         if seed_demo_auth:
             sup_username = os.environ.get("SITEVOICE_SUPERVISOR_USERNAME", "supervisor").strip().lower() or "supervisor"
             sup_password = os.environ.get("SITEVOICE_SUPERVISOR_PASSWORD", "").strip() or "Super@1234"
-            sup_cur = conn.execute(
+            conn.execute(
                 """
-                INSERT INTO users (username, full_name, email, password_hash, role, is_active, created_at, updated_at)
+                INSERT OR IGNORE INTO users (username, full_name, email, password_hash, role, is_active, created_at, updated_at)
                 VALUES (?, ?, ?, ?, 'SUPERVISOR', 1, ?, ?)
                 """,
                 (sup_username, "Maistry Karthik", f"{sup_username}@sitevoice.local", hash_password(sup_password), now_iso, now_iso),
             )
-            sup_id = int(sup_cur.lastrowid)
-            if first_site:
+            sup_row = conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1", (sup_username,)).fetchone()
+            if sup_row and first_site:
                 conn.execute(
                     "INSERT OR IGNORE INTO user_site_assignments (user_id, site_id, assigned_by_user_id, created_at) VALUES (?, ?, ?, ?)",
-                    (sup_id, int(first_site["id"]), admin_id, now_iso),
+                    (int(sup_row["id"]), int(first_site["id"]), admin_id, now_iso),
                 )
 
 

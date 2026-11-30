@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: starter
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 app:app
+    startCommand: gunicorn --preload --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 60 app:app
     healthCheckPath: /api/health
     autoDeploy: false
     disk:

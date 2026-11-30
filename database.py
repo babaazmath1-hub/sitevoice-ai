@@ -96,11 +96,16 @@ def create_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
         parent = os.path.dirname(os.path.abspath(target))
         if parent:
             os.makedirs(parent, exist_ok=True)
-    conn = sqlite3.connect(target, detect_types=sqlite3.PARSE_DECLTYPES, timeout=15.0)
+    conn = sqlite3.connect(target, detect_types=sqlite3.PARSE_DECLTYPES, timeout=30.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000;")
     conn.execute("PRAGMA foreign_keys = ON;")
     if target != ":memory:":
-        conn.execute("PRAGMA journal_mode = WAL;")
+        try:
+            conn.execute("PRAGMA journal_mode = WAL;")
+        except sqlite3.OperationalError:
+            # Concurrent worker startup may briefly hold the WAL initialization lock
+            pass
     return conn
 
 
@@ -500,10 +505,12 @@ def _apply_migrations(conn: sqlite3.Connection) -> None:
 
 
 def init_db(seed_demo: bool = True, db_path: Optional[str] = None) -> None:
-    """Initialize database schema, apply safe migrations, and optionally seed demo data."""
+    """Initialize database schema, apply safe migrations, and optionally seed demo data (concurrency-safe)."""
     with get_db(db_path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
         conn.executescript(SCHEMA_SQL)
         _apply_migrations(conn)
+        conn.execute("BEGIN IMMEDIATE")
         site_count = conn.execute("SELECT COUNT(*) FROM sites").fetchone()[0]
         if seed_demo and site_count == 0:
             _seed_demo_records(conn)
